@@ -65,7 +65,7 @@
 
   /* the hand */
   .hand{position:relative;flex:1;min-height:430px}
-  .slot{position:absolute;left:50%;bottom:5%;width:var(--cw);height:var(--ch);margin-left:calc(var(--cw)/-2);transform-origin:50% 100%}
+  .slot{cursor:pointer;position:absolute;left:50%;bottom:5%;width:var(--cw);height:var(--ch);margin-left:calc(var(--cw)/-2);transform-origin:50% 100%}
   .lift{width:100%;height:100%;transform-origin:50% 100%}
   .card{position:relative;width:100%;height:100%;transform-style:preserve-3d;border-radius:26px}
   .inner{position:absolute;inset:0;transform-style:preserve-3d;border-radius:inherit}
@@ -92,7 +92,7 @@
   .glare{mix-blend-mode:soft-light;opacity:0;transition:opacity .4s;
     background:radial-gradient(circle at calc(var(--px,50)*1%) calc(var(--py,50)*1%),rgba(255,255,255,.95),transparent 46%)}
   .slot:hover .foil,.slot.picked .foil{opacity:.5}.slot:hover .glare{opacity:.8}
-  .slot.picked{z-index:60!important}
+  .slot.picked{z-index:60!important;cursor:auto}
   .slot.flat .inner{transform:none!important}.slot.flat .back{transform:none}.slot.flat .front{visibility:hidden}
   .pick{position:absolute;inset:0;border:0;background:none;cursor:pointer;border-radius:26px;z-index:2;transform:translateZ(2px)}
   .slot.picked .pick{display:none}
@@ -238,8 +238,9 @@ V.games.forEach((g, i) => {
   hand.appendChild(s);
   const o = {g, s, lift: s.querySelector('.lift'), card: s.querySelector('.card'), inner: s.querySelector('.inner'), back: s.querySelector('.back'), i};
   slots.push(o);
-  s.querySelector('.pick').addEventListener('click', () => pickUp(o));
-  s.querySelector('.putback').addEventListener('click', () => putBack());
+  // the whole slot is the target (its box stays put while the card lifts and tilts under the pointer)
+  s.addEventListener('click', () => { if (!s.classList.contains('picked')) pickUp(o); });
+  s.querySelector('.putback').addEventListener('click', (e) => { e.stopPropagation(); putBack(); });
   s.addEventListener('mouseenter', () => hover(o, true)); s.addEventListener('mouseleave', () => hover(o, false));
   o.card.addEventListener('tiltChange', (e) => { o.card.style.setProperty('--px', e.detail.percentageX.toFixed(1)); o.card.style.setProperty('--py', e.detail.percentageY.toFixed(1)); });
 });
