@@ -92,6 +92,7 @@
   .glare{mix-blend-mode:soft-light;opacity:0;transition:opacity .4s;
     background:radial-gradient(circle at calc(var(--px,50)*1%) calc(var(--py,50)*1%),rgba(255,255,255,.95),transparent 46%)}
   .slot:hover .foil,.slot.picked .foil{opacity:.5}.slot:hover .glare{opacity:.8}
+  .slot.picked{z-index:60!important}
   .slot.flat .inner{transform:none!important}.slot.flat .back{transform:none}.slot.flat .front{visibility:hidden}
   .pick{position:absolute;inset:0;border:0;background:none;cursor:pointer;border-radius:26px;z-index:2;transform:translateZ(2px)}
   .slot.picked .pick{display:none}
@@ -258,19 +259,23 @@ function texts() {
 document.getElementById('soc').innerHTML = V.studio.socials.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join('');
 
 /* ---- fan layout (desktop): each slot gets a resting pose; GSAP owns the slot transform ---- */
-let S0 = .6, picked = null;
+let S0 = .6, picked = null, returning = null;
 function pose(o) {
   const n = slots.length, k = o.i - (n - 1) / 2, w = innerWidth;
   S0 = Math.max(.44, Math.min(.72, w / 2000, (innerHeight - 330) / 620));
-  return {x: k * Math.min(230, w * .158), y: Math.abs(k) ** 1.7 * 20 - 60, rotation: k * 7.5, scale: S0, zIndex: 10 + o.i};
+  return {x: k * Math.min(230, w * .158), y: Math.abs(k) ** 1.7 * 20 - 60, rotation: k * 7.5, scale: S0};
 }
 function layout(animate) {
   const m = mobile();
   document.documentElement.style.setProperty('--ms', Math.min(.82, (innerWidth * .76) / 400).toFixed(3));
   slots.forEach((o) => {
-    if (m) { gsap.set(o.s, {clearProps: 'transform,zIndex'}); return; }
+    if (m) { gsap.killTweensOf(o.s); gsap.set(o.s, {clearProps: 'transform,zIndex'}); return; }
     if (o === picked) return;
-    gsap[animate ? 'to' : 'set'](o.s, {...pose(o), duration: .7, ease: 'expo.out'});
+    // stacking order is never tweened: a tween still running when a card is picked must not pull it back under the others
+    if (o !== returning) o.s.style.zIndex = 10 + o.i;
+    if (animate) gsap.to(o.s, {...pose(o), duration: .7, ease: 'expo.out', overwrite: true,
+      onComplete: () => { if (o === returning && o !== picked) { o.s.style.zIndex = 10 + o.i; returning = null; } }});
+    else { gsap.killTweensOf(o.s); gsap.set(o.s, pose(o)); }
   });
   hand.style.minHeight = m ? '' : Math.round(560 * S0 + 120) + 'px';
   tilt(!m);
@@ -283,7 +288,7 @@ function tilt(on) {
 }
 function hover(o, on) {
   if (mobile() || picked) return; const p = pose(o);
-  gsap.set(o.s, {zIndex: on ? 30 : p.zIndex});
+  if (o !== returning) o.s.style.zIndex = on ? 30 : 10 + o.i;
   gsap.to(o.lift, on ? {y: -78, rotation: -p.rotation * .65, scale: 1.07, duration: .5, ease: 'expo.out', overwrite: true}
                      : {y: 0, rotation: 0, scale: 1, duration: .6, ease: 'expo.out', overwrite: true});
 }
@@ -305,10 +310,10 @@ function pickUp(o) {
   const r = hand.getBoundingClientRect(), target = Math.min(1.2, (innerHeight * .92) / 560, (innerWidth * .92) / 400);
   const baseY = r.bottom - r.height * .05;                       // slot's bottom edge (transform-origin) in viewport px
   const dy = (innerHeight / 2 + 560 * target / 2) - baseY;       // move bottom edge so the card is centred
-  gsap.set(o.s, {zIndex: 60});
-  gsap.to(o.s, {x: 0, y: dy, rotation: 0, scale: target, duration: reduce ? 0 : 1, ease: 'expo.inOut'});
-  gsap.to(o.inner, {rotationY: 180, duration: reduce ? 0 : 1, ease: 'expo.inOut', onComplete: () => { if (picked === o) o.s.classList.add('flat'); }});
-  slots.forEach((q) => { if (q !== o) gsap.to(q.s, {y: pose(q).y + 60, duration: .6, ease: 'power3.out'}); });
+  gsap.killTweensOf(o.s); returning = null; o.s.style.zIndex = 60;
+  gsap.to(o.s, {x: 0, y: dy, rotation: 0, scale: target, duration: reduce ? 0 : 1, ease: 'expo.inOut', overwrite: true});
+  gsap.to(o.inner, {rotationY: 180, duration: reduce ? 0 : 1, ease: 'expo.inOut', overwrite: true, onComplete: () => { if (picked === o) o.s.classList.add('flat'); }});
+  slots.forEach((q) => { if (q !== o) { q.s.style.zIndex = 10 + q.i; gsap.to(q.s, {...pose(q), y: pose(q).y + 60, duration: .6, ease: 'power3.out', overwrite: true}); } });
   if (v) v.play().catch(() => {});
   setTimeout(() => o.s.querySelector('.putback').focus({preventScroll: true}), 600);
 }
@@ -319,6 +324,7 @@ function putBack() {
   document.documentElement.style.overflow = '';
   const v = o.back.querySelector('video'); if (v) v.pause();
   gsap.fromTo(o.inner, {rotationY: 180}, {rotationY: 0, duration: reduce ? 0 : .9, ease: 'expo.inOut', overwrite: true});
+  returning = o; o.s.style.zIndex = 50;
   layout(true);
   o.s.querySelector('.pick').focus({preventScroll: true});
 }
@@ -331,8 +337,8 @@ window.voltariLang(document, T);
 layout(false);
 // the one authored moment: the hand is dealt from a single stack
 if (!reduce && !mobile()) {
-  slots.forEach((o) => gsap.set(o.s, {x: 0, y: 150, rotation: 0, scale: S0 * .9, autoAlpha: 0}));
-  slots.forEach((o, i) => gsap.to(o.s, {...pose(o), autoAlpha: 1, duration: 1.1, ease: 'expo.out', delay: .25 + i * .09}));
+  slots.forEach((o) => gsap.set(o.s, {x: 0, y: 150, rotation: 0, scale: S0 * .9}));
+  slots.forEach((o, i) => gsap.to(o.s, {...pose(o), duration: 1.1, ease: 'expo.out', delay: .25 + i * .09, overwrite: true}));
 }
 </script>
 </body>
