@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://voltaristudio-ship-it.github.io/sitemap.xml
