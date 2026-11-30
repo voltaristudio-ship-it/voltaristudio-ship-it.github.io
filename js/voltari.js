@@ -35,8 +35,8 @@ window.VOLTARI = {
       },
     },
     {
-      id: 'kingsgate', name: 'KingsGate', platform: 'Android', status: 'soon',
-      store: null,
+      id: 'kingsgate', name: 'KingsGate', platform: 'Android', status: 'live',
+      store: 'https://play.google.com/store/apps/details?id=com.kingsgate.game',
       art: 'kingsgate.webp', pos: '62% center', video: 'kg-tide', video2: 'kg-boss', trailer: 'trailer-kingsgate', shape: 'portrait',
       genre: { en: 'Castle defense', tr: 'Kale savunması' },
       line: { en: 'Defend your castle.', tr: 'Kaleni savun.' },
