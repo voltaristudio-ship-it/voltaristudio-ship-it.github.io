@@ -37,12 +37,12 @@ window.VOLTARI = {
     {
       id: 'kingsgate', name: 'KingsGate', platform: 'Android', status: 'live',
       store: 'https://play.google.com/store/apps/details?id=com.kingsgate.game',
-      art: 'kingsgate.webp', pos: '62% center', video: 'kg-tide', video2: 'kg-boss', trailer: 'trailer-kingsgate', shape: 'portrait',
+      art: 'kingsgate.webp', pos: 'left center', video: 'kg-tide', video2: 'kg-boss', trailer: 'trailer-kingsgate', shape: 'portrait',
       genre: { en: 'Castle defense', tr: 'Kale savunması' },
       line: { en: 'Defend your castle.', tr: 'Kaleni savun.' },
       body: {
-        en: 'Lead six heroes, reforge your army from Timber to Starforged and hold the gate across 60 levels and six worlds.',
-        tr: 'Altı kahramanı yönet, ordunu Timber\'dan Starforged\'a yeniden döv ve 60 bölüm, altı dünya boyunca kapıyı tut.',
+        en: 'Lead six heroes, reforge your army from Timber to Crownforged and hold the gate across 80 levels and eight worlds.',
+        tr: 'Altı kahramanı yönet, ordunu Timber\'dan Crownforged\'a yeniden döv ve 80 bölüm, sekiz dünya boyunca kapıyı tut.',
       },
     },
     {
